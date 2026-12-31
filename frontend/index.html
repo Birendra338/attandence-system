@@ -360,9 +360,11 @@
 
     @media (max-width: 980px) {
       .app { grid-template-columns: 1fr; }
+      .main { padding: 18px 16px; }
       .grid-mid { grid-template-columns: 1fr; }
       .form-grid { grid-template-columns: 1fr; }
       .form-grid .full { grid-column: span 1; }
+      td .btn-success, td .btn-danger { margin-right: 6px; padding: 8px 12px; }
     }
   </style>
 </head>
@@ -485,7 +487,11 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const API = 'http://localhost:5000/api';
+    const RENDER_API_URL = 'https://YOUR-RENDER-APP.onrender.com/api';
+    const API = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+      ? 'http://localhost:5000/api'
+      : RENDER_API_URL;
+
     let allRows = [];
     let chartInstance = null;
 
@@ -691,7 +697,7 @@
         updateClassOptions();
         renderDashboard();
       } catch {
-        showToast('Backend not reachable on port 5000');
+        showToast('Backend server is not reachable');
       }
     }
 
