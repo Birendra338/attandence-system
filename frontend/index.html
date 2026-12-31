@@ -487,7 +487,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const RENDER_API_URL = 'https://YOUR-RENDER-APP.onrender.com/api';
+    const RENDER_API_URL = 'https://attandence-system-zhvj.onrender.com/api';
     const API = ['localhost', '127.0.0.1'].includes(window.location.hostname)
       ? 'http://localhost:5000/api'
       : RENDER_API_URL;
@@ -632,37 +632,50 @@
 
     async function addStudent() {
       const payload = {
-        roll_no: document.getElementById('rollNo').value,
-        name: document.getElementById('name').value,
-        class_name: document.getElementById('className').value,
+        roll_no: document.getElementById('rollNo').value.trim(),
+        name: document.getElementById('name').value.trim(),
+        class_name: document.getElementById('className').value.trim(),
       };
-      const res = await fetch(`${API}/students`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) return showToast(data.error || 'Error adding student');
+      if (!payload.roll_no || !payload.name || !payload.class_name) {
+        return showToast('Please fill Roll No, Class, and Name');
+      }
 
-      document.getElementById('rollNo').value = '';
-      document.getElementById('name').value = '';
-      document.getElementById('className').value = '';
-      showToast(`Added ${data.roll_no} — ${data.name}`);
-      await loadReport();
+      try {
+        const res = await fetch(`${API}/students`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return showToast(data.error || 'Error adding student');
+
+        document.getElementById('rollNo').value = '';
+        document.getElementById('name').value = '';
+        document.getElementById('className').value = '';
+        showToast(`Added ${data.roll_no || payload.roll_no} — ${data.name || payload.name}`);
+        await loadReport();
+      } catch {
+        showToast('Could not connect to backend API');
+      }
     }
 
     async function markAttendance(student_id, status) {
       const attendance_date = document.getElementById('attDate').value;
-      const res = await fetch(`${API}/attendance`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ student_id, attendance_date, status }),
-      });
-      if (res.ok) {
-        showToast(`Marked ${status} for ${attendance_date}`);
-        await loadReport();
-      } else {
-        showToast('Failed to save attendance');
+      try {
+        const res = await fetch(`${API}/attendance`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ student_id, attendance_date, status }),
+        });
+        if (res.ok) {
+          showToast(`Marked ${status} for ${attendance_date}`);
+          await loadReport();
+        } else {
+          const data = await res.json().catch(() => ({}));
+          showToast(data.error || 'Failed to save attendance');
+        }
+      } catch {
+        showToast('Could not connect to backend API');
       }
     }
 
@@ -693,7 +706,9 @@
     async function loadReport() {
       try {
         const res = await fetch(`${API}/attendance/report`);
-        allRows = await res.json();
+        if (!res.ok) throw new Error('Report request failed');
+        const data = await res.json();
+        allRows = Array.isArray(data) ? data : [];
         updateClassOptions();
         renderDashboard();
       } catch {
