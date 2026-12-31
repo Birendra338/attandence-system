@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attendly Pro — Student Attendance Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --bg-grad: radial-gradient(circle at top right, rgba(79, 70, 229, 0.12), transparent 45%),
+                 radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.10), transparent 40%);
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.10);
+      --sidebar: #0b1120;
+    }
+
+    [data-theme="dark"] {
+      --bg: #020617;
+      --bg-grad: radial-gradient(circle at top right, rgba(99, 102, 241, 0.18), transparent 45%),
+                 radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.12), transparent 40%);
+      --surface: #0f172a;
+      --surface-soft: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.55);
+      --sidebar: #020617;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--text);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--sidebar);
+      color: #e2e8f0;
+      padding: 26px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .logo-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+    }
+
+    .logo h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+    .logo p { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
+
+    .nav-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: #64748b;
+      margin: 16px 0 8px 10px;
+      font-weight: 700;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(6, 182, 212, 0.18));
+      color: #fff;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+    }
+
+    .sidebar-footer {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      margin-right: 6px;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    .main {
+      padding: 28px 32px;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .topbar h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+    .topbar p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input, select, button {
+      font-family: inherit;
+      font-size: 13.5px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: all 0.18s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #fff;
+      border: none;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.05); }
+
+    .btn-success {
+      background: var(--success-bg);
+      color: #059669;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    [data-theme="dark"] .btn-success { color: #34d399; }
+    .btn-success:hover { background: var(--success); color: #fff; }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: #dc2626;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    [data-theme="dark"] .btn-danger { color: #f87171; }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .kpi-title { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+    .kpi-val { font-size: 30px; font-weight: 800; margin: 6px 0 4px; letter-spacing: -0.6px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    .kpi-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+    }
+
+    .ic-indigo { background: rgba(79, 70, 229, 0.12); color: #4f46e5; }
+    .ic-green { background: rgba(16, 185, 129, 0.14); color: #10b981; }
+    .ic-red { background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+    .ic-amber { background: rgba(245, 158, 11, 0.14); color: #f59e0b; }
+
+    .grid-mid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel h3 { margin: 0 0 14px; font-size: 15.5px; font-weight: 700; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-grid .full { grid-column: span 2; }
+
+    .table-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+
+    th, td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 700;
+    }
+
+    tbody tr { transition: background 0.15s ease; }
+    tbody tr:hover { background: var(--surface-soft); }
+
+    .student-cell { display: flex; align-items: center; gap: 10px; }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      display: grid;
+      place-items: center;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .progress-wrap { display: flex; align-items: center; gap: 10px; }
+    .bar-bg { width: 110px; height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+    .fill-good { background: #10b981; }
+    .fill-mid { background: #f59e0b; }
+    .fill-low { background: #ef4444; }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 980px) {
+      .app { grid-template-columns: 1fr; }
+      .grid-mid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: span 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div>
+        <div class="logo">
+          <div class="logo-badge">A</div>
+          <div>
+            <h2>Attendly</h2>
+            <p>Pro Dashboard</p>
+          </div>
+        </div>
+        <div class="nav-label">Menu</div>
+        <button class="nav-btn active">📊 Overview Dashboard</button>
+        <button class="nav-btn" onclick="exportCSV()">📥 Export CSV Report</button>
+        <button class="nav-btn" onclick="toggleTheme()">🌓 Switch Theme</button>
+      </div>
+      <div class="sidebar-footer">
+        <div><span class="status-dot"></span>Backend Connected</div>
+        <div style="margin-top:4px; opacity:0.8;">Node.js • Express • MySQL</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Student Attendance Dashboard</h1>
+          <p id="subtitleText">Track daily presence and spot low attendance live.</p>
+        </div>
+        <div class="toolbar">
+          <input type="date" id="attDate" />
+          <select id="classFilter" onchange="renderDashboard()">
+            <option value="ALL">All Classes</option>
+          </select>
+          <button onclick="loadReport()">🔄 Refresh</button>
+          <button onclick="toggleTheme()" id="themeBtn">🌙 Dark</button>
+        </div>
+      </div>
+
+      <section class="kpis">
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-title">Total Students</div>
+            <div class="kpi-val" id="kpiStudents">0</div>
+            <div class="kpi-sub">Active in current view</div>
+          </div>
+          <div class="kpi-icon ic-indigo">👥</div>
+        </div>
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-title">Average Attendance</div>
+            <div class="kpi-val" id="kpiAvg">0%</div>
+            <div class="kpi-sub">Overall class rate</div>
+          </div>
+          <div class="kpi-icon ic-green">📈</div>
+        </div>
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-title">At Risk (&lt; 75%)</div>
+            <div class="kpi-val" id="kpiLow">0</div>
+            <div class="kpi-sub">Needs attention</div>
+          </div>
+          <div class="kpi-icon ic-red">⚠️</div>
+        </div>
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-title">Total Classes Tracked</div>
+            <div class="kpi-val" id="kpiClasses">0</div>
+            <div class="kpi-sub">Unique divisions</div>
+          </div>
+          <div class="kpi-icon ic-amber">🏫</div>
+        </div>
+      </section>
+
+      <section class="grid-mid">
+        <div class="panel">
+          <h3>Class-wise Attendance Analytics</h3>
+          <canvas id="classChart" height="125"></canvas>
+        </div>
+        <div class="panel">
+          <h3>➕ Add New Student</h3>
+          <div class="form-grid">
+            <input id="rollNo" placeholder="Roll No (e.g. CS101)" />
+            <input id="className" placeholder="Class (e.g. FY-BCA)" />
+            <input id="name" class="full" placeholder="Full Student Name" />
+            <button class="btn-primary full" style="justify-content:center;" onclick="addStudent()">Add Student to Database</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="table-header">
+          <h3 style="margin:0;">Student Attendance Roster</h3>
+          <div class="toolbar">
+            <input id="searchInput" placeholder="Search roll or name..." oninput="renderDashboard()" />
+            <button onclick="exportCSV()">📥 Export CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Roll No</th>
+                <th>Student</th>
+                <th>Class</th>
+                <th>Present / Total</th>
+                <th>Attendance Rate</th>
+                <th>Quick Mark</th>
+              </tr>
+            </thead>
+            <tbody id="reportBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+    let allRows = [];
+    let chartInstance = null;
+
+    document.getElementById('attDate').valueAsDate = new Date();
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      document.getElementById('themeBtn').textContent = isDark ? '🌙 Dark' : '☀️ Light';
+      renderChart(getFilteredRows());
+    }
+
+    function getInitials(name = '') {
+      return name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || 'S';
+    }
+
+    function getFilteredRows() {
+      const cls = document.getElementById('classFilter').value;
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      return allRows.filter(r => {
+        const matchClass = cls === 'ALL' || r.class_name === cls;
+        const matchQuery =
+          !q ||
+          String(r.roll_no).toLowerCase().includes(q) ||
+          String(r.name).toLowerCase().includes(q);
+        return matchClass && matchQuery;
+      });
+    }
+
+    function updateClassOptions() {
+      const select = document.getElementById('classFilter');
+      const prev = select.value;
+      const classes = [...new Set(allRows.map(r => r.class_name).filter(Boolean))].sort();
+      select.innerHTML = `<option value="ALL">All Classes</option>` +
+        classes.map(c => `<option value="${c}">${c}</option>`).join('');
+      if ([...select.options].some(o => o.value === prev)) select.value = prev;
+      document.getElementById('kpiClasses').textContent = classes.length;
+    }
+
+    function renderKPIs(rows) {
+      document.getElementById('kpiStudents').textContent = rows.length;
+      if (!rows.length) {
+        document.getElementById('kpiAvg').textContent = '0%';
+        document.getElementById('kpiLow').textContent = '0';
+        return;
+      }
+      const avg = (rows.reduce((s, r) => s + Number(r.attendance_percent || 0), 0) / rows.length).toFixed(1);
+      const low = rows.filter(r => Number(r.attendance_percent || 0) < 75).length;
+      document.getElementById('kpiAvg').textContent = `${avg}%`;
+      document.getElementById('kpiLow').textContent = low;
+    }
+
+    function renderChart(rows) {
+      const ctx = document.getElementById('classChart');
+      const map = {};
+      rows.forEach(r => {
+        if (!map[r.class_name]) map[r.class_name] = { sum: 0, count: 0 };
+        map[r.class_name].sum += Number(r.attendance_percent || 0);
+        map[r.class_name].count += 1;
+      });
+
+      const labels = Object.keys(map).sort();
+      const values = labels.map(k => Number((map[k].sum / map[k].count).toFixed(1)));
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(100,116,139,0.12)';
+      const tickColor = isDark ? '#94a3b8' : '#475569';
+
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['No Data'],
+          datasets: [{
+            label: 'Avg Attendance %',
+            data: values.length ? values : [0],
+            backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#8b5cf6', '#f59e0b'],
+            borderRadius: 8,
+            maxBarThickness: 48,
+          }],
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { color: tickColor } },
+            x: { grid: { display: false }, ticks: { color: tickColor } },
+          },
+        },
+      });
+    }
+
+    function renderDashboard() {
+      const rows = getFilteredRows();
+      renderKPIs(rows);
+      renderChart(rows);
+
+      const tbody = document.getElementById('reportBody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:26px;">No students found. Add a student above to get started!</td></tr>`;
+      } else {
+        tbody.innerHTML = rows.map(r => {
+          const pct = Number(r.attendance_percent || 0);
+          const fillClass = pct >= 75 ? 'fill-good' : pct >= 60 ? 'fill-mid' : 'fill-low';
+          return `
+            <tr id="row-${r.id}">
+              <td><strong>${r.roll_no}</strong></td>
+              <td>
+                <div class="student-cell">
+                  <div class="avatar">${getInitials(r.name)}</div>
+                  <span>${r.name}</span>
+                </div>
+              </td>
+              <td><span class="badge">${r.class_name}</span></td>
+              <td>${r.present_days || 0} / ${r.total_days || 0} days</td>
+              <td>
+                <div class="progress-wrap">
+                  <div class="bar-bg"><div class="bar-fill ${fillClass}" style="width:${Math.min(pct, 100)}%"></div></div>
+                  <strong>${pct}%</strong>
+                </div>
+              </td>
+              <td>
+                <button class="btn-success" onclick="markAttendance(${r.id}, 'Present')">Present</button>
+                <button class="btn-danger" onclick="markAttendance(${r.id}, 'Absent')">Absent</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    async function addStudent() {
+      const payload = {
+        roll_no: document.getElementById('rollNo').value,
+        name: document.getElementById('name').value,
+        class_name: document.getElementById('className').value,
+      };
+      const res = await fetch(`${API}/students`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error || 'Error adding student');
+
+      document.getElementById('rollNo').value = '';
+      document.getElementById('name').value = '';
+      document.getElementById('className').value = '';
+      showToast(`Added ${data.roll_no} — ${data.name}`);
+      await loadReport();
+    }
+
+    async function markAttendance(student_id, status) {
+      const attendance_date = document.getElementById('attDate').value;
+      const res = await fetch(`${API}/attendance`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ student_id, attendance_date, status }),
+      });
+      if (res.ok) {
+        showToast(`Marked ${status} for ${attendance_date}`);
+        await loadReport();
+      } else {
+        showToast('Failed to save attendance');
+      }
+    }
+
+    function exportCSV() {
+      const rows = getFilteredRows();
+      const headers = ['Roll No', 'Name', 'Class', 'Present Days', 'Total Days', 'Attendance %'];
+      const lines = [
+        headers.join(','),
+        ...rows.map(r => [
+          `"${r.roll_no}"`,
+          `"${r.name}"`,
+          `"${r.class_name}"`,
+          r.present_days || 0,
+          r.total_days || 0,
+          r.attendance_percent || 0,
+        ].join(',')),
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `attendance-${document.getElementById('attDate').value || 'report'}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV report exported!');
+    }
+
+    async function loadReport() {
+      try {
+        const res = await fetch(`${API}/attendance/report`);
+        allRows = await res.json();
+        updateClassOptions();
+        renderDashboard();
+      } catch {
+        showToast('Backend not reachable on port 5000');
+      }
+    }
+
+    loadReport();
+  </script>
+</body>
+</html>
